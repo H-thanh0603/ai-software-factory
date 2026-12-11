@@ -69,6 +69,21 @@ class LiveSmoke(unittest.TestCase):
         self.assertFalse(result["pushed"] or result["merged"] or result["deployed"])
         self.assertNotIn("must-not-report", json.dumps(result))
 
+    def test_setup_diagnostic_is_preserved_but_raw_reason_is_not(self):
+        def run(reason):
+            def invoke(*_args, **_kwargs):
+                return {"status": "setup_required", "reason": reason}
+            return run_smoke(confirmed=True, agent=invoke)
+
+        blocked = run("host_storage_read_only")
+        self.assertEqual(blocked["provider_diagnostic"], {"builder": "host_storage_read_only"})
+        self.assertEqual(blocked["provider_calls_reserved"], 1)
+        self.assertIsNone(blocked["cases_executed"])
+        self.assertEqual(blocked["stage"], "blocked")
+        blocked = run("private-path-or-token")
+        self.assertEqual(blocked["provider_diagnostic"], {})
+        self.assertNotIn("private-path-or-token", json.dumps(blocked))
+
     def test_off_by_one_fails_even_when_reviewer_passes(self):
         report = run_smoke(confirmed=True, agent=self.fake(OFF_BY_ONE))
         self.assertEqual(report["reason"], "mandatory_checks_failed")

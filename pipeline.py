@@ -11,6 +11,7 @@ import sys
 import tempfile
 import time
 
+from agent_exec import PUBLIC_DIAGNOSTICS
 from factory import Factory, FactoryError, git, sha
 from policy import load_policy
 
@@ -148,6 +149,9 @@ def run_pipeline(*,repo,state_dir,policy_path,task_id,base,spec,rubric,allowed_p
         elapsed=max(0,time.monotonic()-start)
         b.complete(task_id,role,elapsed_s=elapsed,outcome="succeeded" if result.get("status")=="completed_unverified" else "failed")
         receipts[role]={"status":result.get("status"),"revision_before":result.get("revision_before")}
+        diagnostic=result.get("reason")
+        if isinstance(diagnostic,str) and diagnostic in PUBLIC_DIAGNOSTICS:
+            receipts[role]["diagnostic"]=diagnostic
         return result
     result={"task":task_id,"stage":"blocked","reason":None,"base":base,"head":None,
             "spec_sha256":_digest(spec),"issue_receipt_sha256":issue_receipt_sha,"branch":None}

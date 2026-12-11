@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 
+from agent_exec import PUBLIC_DIAGNOSTICS
 from budget import BudgetError
 from factory import Factory, FactoryError, SHA, git
 from pipeline import run_pipeline
@@ -124,7 +125,7 @@ def _fixture_environment():
 def _public_result(mode):
     return {
         "schema_version": 1, "source_revision": source_revision(), "smoke": TASK, "mode": mode, "stage": "not_started",
-        "reason": None, "candidate_head": None, "provider_status": {},
+        "reason": None, "candidate_head": None, "provider_status": {}, "provider_diagnostic": {},
         "cases_expected": len(CASES), "cases_executed": None, "cases_all_passed": None,
         "provider_calls_reserved": None, "provider_calls_max": MAX_CALLS,
         "provider_timeout_per_call_s": TIMEOUT, "provider_cost_usd": None,
@@ -140,9 +141,13 @@ def _read_result(report, result, factory):
     if type(calls) is int and 0 <= calls <= MAX_CALLS:
         report["provider_calls_reserved"] = calls
     for role in ("builder", "reviewer"):
-        status = result.get("agent_receipts", {}).get(role, {}).get("status")
+        receipt = result.get("agent_receipts", {}).get(role, {})
+        status = receipt.get("status")
         if status in _STATUSES:
             report["provider_status"][role] = status
+        code = receipt.get("diagnostic")
+        if isinstance(code, str) and code in PUBLIC_DIAGNOSTICS:
+            report["provider_diagnostic"][role] = code
     for item in factory.status(TASK)["checks"]:
         evidence = item["evidence"]
         if report["candidate_head"] is None or evidence["revision"] != head:
