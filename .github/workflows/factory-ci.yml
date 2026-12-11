@@ -1,0 +1,74 @@
+name: Factory CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  required-verification:
+    name: factory-v03-required-verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Confirm the GitHub event revision
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Test and reject an empty or all-skipped suite
+        run: |
+          python -B - <<'PY'
+          import sys
+          import unittest
+          def test_ids(suite):
+              for test in suite:
+                  if isinstance(test, unittest.TestSuite):
+                      yield from test_ids(test)
+                  else:
+                      yield test.id()
+
+          suite = unittest.defaultTestLoader.discover("tests")
+          pipeline = {name for name in test_ids(suite) if name.startswith("test_pipeline.")}
+          results = unittest.TextTestRunner(verbosity=2).run(suite)
+          skipped = {test.id() for test, _reason in results.skipped}
+          valid = results.wasSuccessful() and results.testsRun > len(skipped) and bool(pipeline - skipped)
+          sys.exit(0 if valid else 1)
+          PY
+      - name: Exercise a rejected and an accepted candidate offline
+        run: python -B demo.py
+      - name: Publish verification identity
+        run: |
+          python -B - <<'PY'
+          import json
+          import os
+          import re
+          import subprocess
+          from pathlib import Path
+
+          def sha(value):
+              if not isinstance(value, str) or not re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", value):
+                  raise SystemExit("Workflow did not provide a full Git commit SHA.")
+              return value
+
+          event = os.environ["GITHUB_EVENT_NAME"]
+          revision = sha(subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip())
+          if revision != sha(os.environ["GITHUB_SHA"]):
+              raise SystemExit("The checked commit did not match the GitHub event SHA.")
+          if event not in {"pull_request", "workflow_dispatch"}:
+              raise SystemExit("Unexpected workflow event.")
+          lines = ["### Factory verification", "", f"- Event: `{event}`", f"- Checked Git SHA: `{revision}`"]
+          if event == "pull_request":
+              payload = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
+              pr = payload["pull_request"]
+              lines.extend([f"- PR head: `{sha(pr['head']['sha'])}`", f"- PR base: `{sha(pr['base']['sha'])}`"])
+          lines.extend(["- Test suite: passed (non-empty, including pipeline tests)",
+                        "- Offline red/green candidate demo: passed"])
+          with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf-8") as summary:
+              summary.write("\n".join(lines) + "\n")
+          PY

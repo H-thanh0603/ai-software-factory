@@ -1,4 +1,4 @@
-# AI Software Factory v0.2
+# AI Software Factory v0.3
 
 **Mục đích:** tái sử dụng coding agent anh đã có, nhưng không để lời “xong rồi” thay cho kiểm thử. Factory quản lý bàn giao và ghi bằng chứng cho đúng commit; người vận hành quyết định có merge hay không.
 
@@ -16,16 +16,23 @@ python3 demo.py
 
 Demo tạo repo tạm: chặn sửa file bảo vệ, từ chối tự review và lời báo pass thiếu kết quả, chạy bộ kiểm cho bản sai và bản sửa, từ chối kết quả cũ, rồi ghi phê duyệt **giả lập, không merge**. Không sửa repo đang có.
 
+## Vòng lặp v0.3
+
+- Intake Issue do operator chỉ định. Có so khớp tài khoản/repo và lưu snapshot; issue không có quyền chạy lệnh.
+- Một lệnh có opt-in chạy **Codex builder → Codex reviewer phiên riêng → test độc lập**. Kiểm theo SHA và giới hạn file, số lượt, thời gian; chưa cưỡng chế giới hạn USD.
+- Khi đủ bằng chứng, một lệnh riêng đẩy đúng nhánh rồi mở **Draft PR**; không merge. Workflow CI trên GitHub chỉ đọc. Staging checker xác nhận đúng deployment/fixture và health, không tự deploy.
+- Chạy offline không cần tài khoản. Với Codex/GitHub thật, đăng nhập bằng công cụ chính thức trên máy của anh; xem [playbook v0.3](docs/V03_PLAYBOOK.md) và [nghiên cứu mới](docs/V03_RESEARCH.md). OpenCode và AGY vẫn là bản nháp lệnh, chưa bật live trong runner.
+
 ## Bản này có gì?
 
 - Nhận công việc từ một đặc tả và tiêu chí bất biến trong SQLite; sử dụng lease để hai reviewer không nhận cùng lượt và để khôi phục khi reviewer ngắt.
 - Gắn mỗi lượt với commit SHA, nội dung tiêu chí, policy và claim cụ thể. Commit mới thay thế thì kết quả cũ không còn hiệu lực.
 - Kiểm tra file bảo vệ trước khi vào hàng đợi. Chạy từng phép kiểm trên Git worktree sạch, detached và đúng SHA. Bằng chứng bắt buộc phải cho thấy có phép thử thực sự, không chỉ exit 0.
-- Sinh bản nháp lệnh local cho Codex, OpenCode và Antigravity. **Bản nháp không gọi agent.** Quy trình chuẩn: mở hai agent thủ công, cho factory giữ workflow và chạy kiểm tra.
+- Sinh bản nháp lệnh local cho Codex, OpenCode và Antigravity. **Bản nháp không gọi agent.** Với Codex, `pipeline.py --run-codex` là đường chạy thật riêng và cần operator chấp thuận.
 - Phê duyệt chỉ là bản ghi local. Không tự merge, push, deploy, cấp quyền hay giữ API key.
 
 [Hướng dẫn thí điểm](docs/WORKFLOW.md) · [Kiến trúc và giới hạn](docs/ARCHITECTURE.md) · [Lệnh agent](docs/ADAPTERS.md) · [Nghiên cứu](docs/RESEARCH.md) · [Chọn công cụ](docs/ADOPT_ADAPT_DEFER.md)
 
 ## Ranh giới
 
-Không chạy factory trên code không tin cậy hoặc trong môi trường có bí mật. Worktree tách file, **không** phải sandbox của hệ điều hành. Operator phải giữ DB, policy, fixtures và evaluator bên ngoài repo do builder sửa; không cho builder quyền ghi vào đó. Danh tính CLI là nhãn tin cậy nội bộ, không phải đăng nhập hay RBAC. Đọc [kiến trúc](docs/ARCHITECTURE.md) trước khi đem vào repo thật. Không bật webhooks, gọi provider thật hay chạy CI hosted chỉ vì có file cấu hình mẫu.
+Không chạy factory trên code không tin cậy hoặc trong môi trường có bí mật. Worktree tách file, **không** phải sandbox của hệ điều hành. Operator phải giữ DB, policy, fixtures và evaluator bên ngoài repo do builder sửa; không cho builder quyền ghi vào đó. Danh tính CLI là nhãn tin cậy nội bộ, không phải đăng nhập hay RBAC. Đọc [kiến trúc](docs/ARCHITECTURE.md) trước khi đem vào repo thật. Không bật webhook chạy agent, không chạy provider nếu chưa opt in, không tự deploy.
