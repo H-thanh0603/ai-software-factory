@@ -52,6 +52,16 @@ class GateTest(unittest.TestCase):
         self.assertEqual(out["live"]["distinct_tasks"],5)
         self.assertEqual(out["live"]["active_ratio"],"0.5")
 
+    def test_equal_accepted_count_does_not_hide_a_regressed_task(self):
+        self.rows[1].update(accepted=False, checks_passed=8)
+        self.rows[2].update(accepted=False, checks_passed=8)
+        out=self.check(self.smoke,"live")
+        self.assertEqual(out["live"]["acceptance_manual"],4)
+        self.assertEqual(out["live"]["acceptance_factory"],4)
+        self.assertEqual(out["live"]["paired_acceptance"]["manual_only"],["task-0"])
+        self.assertEqual(out["live"]["paired_acceptance"]["factory_only"],["task-1"])
+        self.assertIn("factory_lost_a_manual_accepted_task",out["blockers"])
+
     def test_repeating_one_case_does_not_count_as_five(self):
         for r in self.rows: r["task_sha256"]="a"*64
         self.assertIn("too_few_distinct_live_pairs",self.check(self.smoke,"live")["blockers"])

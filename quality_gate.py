@@ -114,7 +114,10 @@ def evaluate(lab,memory,source,smoke=None,paired=None,*,min_pairs=5,active_max="
         blockers.append("missing_live_paired_comparison")
     else:
         from measure import compare
-        compare(paired,require_live=True) # Validate same task/base/model/evaluator and pair completeness.
+        comparison=compare(paired,require_live=True) # Validate task/base/model/evaluator and pair completeness.
+        out["paired_acceptance"]=comparison["paired_acceptance"]
+        if out["paired_acceptance"]["manual_only"]:
+            blockers.append("factory_lost_a_manual_accepted_task")
         out["paired_receipt_valid"]=paired.get("factory_source_revision")==source
         if not out["paired_receipt_valid"]: blockers.append("live_comparison_for_different_or_missing_factory_revision")
         arms={c:[r for r in paired["runs"] if r["cohort"]==c] for c in ("manual","factory")}

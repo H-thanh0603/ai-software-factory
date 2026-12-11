@@ -25,3 +25,5 @@ jobs:
           node --check dist/model.js
           node --check dist/app.js
           node tests/model.test.js
+          node --check dist/receipts-view.js
+          node tests/receipt.test.js
