@@ -145,12 +145,19 @@ jobs:
           from pathlib import Path
 
           result = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-          valid = (result["bad_candidate"]["passed"] is False and result["good_candidate"]["passed"] is True
+          recovery = result.get("recovery", {})
+          required_recovery = {"sqlite_integrity", "same_candidate", "stale_lease_rejected",
+                               "prior_evidence_rejected", "fresh_checks_passed",
+                               "approval_record_only", "source_db_unchanged"}
+          recovery_ok = (isinstance(recovery, dict) and recovery.keys() == required_recovery
+                         and all(value is True for value in recovery.values()))
+          valid = (recovery_ok and result["bad_candidate"]["passed"] is False and result["good_candidate"]["passed"] is True
                    and result["stale_review"] == "blocked" and result["approval"]["merged"] is False
                    and result["provider_calls"] == 0)
           if not valid:
               raise SystemExit("Packaged factory did not demonstrate the mandatory outcomes.")
           PY
+          printf '%s\n' "STAGING_RECOVERY_OK checks=7 source=$EXPECTED_SOURCE_SHA"
           printf '%s\n' "STAGING_PACKAGE_OK artifact=$EXPECTED_ARTIFACT_ID source=$EXPECTED_SOURCE_SHA sha256=$EXPECTED_PACKAGE_SHA"
           printf '\n### Staging package smoke\n- Artifact ID: `%s`\n- Tested Git SHA: `%s`\n- Archive SHA-256: `%s`\n- Fresh runner: offline CLI acceptance passed. No live agent or web deployment.\n' \
             "$EXPECTED_ARTIFACT_ID" "$EXPECTED_SOURCE_SHA" "$EXPECTED_PACKAGE_SHA" >> "$GITHUB_STEP_SUMMARY"

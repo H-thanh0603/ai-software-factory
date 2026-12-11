@@ -6,6 +6,8 @@ PR chạy job `factory-v03-required-verification` trên bản ghép của PR v�
 
 Job `factory-v03-staging-package-smoke` chạy trên máy GitHub khác, **không checkout repo**. Nó tải artifact theo ID từ job trước, tự tính SHA-256 của file tải về, kiểm commit ghi trong tar, rồi giải nén và chạy CLI từ gói đã tải. Dữ liệu mẫu kiểm tra bản sai bị chặn, bản đúng được qua, kết quả cũ không dùng lại được và không merge. Muốn xem kết quả, mở Checks → staging package smoke và tìm `STAGING_PACKAGE_OK`.
 
+Staging còn phải có `STAGING_RECOVERY_OK checks=7`: khôi phục một bản sao SQLite vào tệp khác sau khi reviewer đã có bằng chứng xanh rồi dừng; cấp phiên review mới cho **cùng commit**; chặn cả token cũ và bằng chứng xanh cũ; chạy kiểm lại; chỉ ghi duyệt, không merge, và không thay đổi trạng thái gốc. Phép thử giữ nguyên Git objects và chính sách đã ghim. Nó không chứng minh khôi phục khi mất Git objects, hỏng ổ đĩa hoặc môi trường production.
+
 Đây là staging cho **gói CLI** trên môi trường tạm, không phải môi trường staging của website, không ký gói, không chạy model và không deploy production. Kiểm website staging vẫn dùng `staging_check.py` với URL/ID thật do người vận hành chọn.
 
 ## Chạy thử hai phiên Codex thật trên Linux
