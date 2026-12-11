@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "artifacts": [
+    {
+      "id": "adapter-handoff-guide",
+      "version": "2026-12-11.1",
+      "role": "builder",
+      "path": "docs/ADAPTERS.md",
+      "sha256": "964d0d8099840d939ecf5ed89503b2cef540d4898063b7d07b56b0c44bf36c12",
+      "source_revision": "5455278d3666de4ebddb2d71e5195ec7aa2d253f",
+      "kinds": ["bugfix", "feature", "refactor", "tests"],
+      "tags": ["git"],
+      "preference": 5
+    },
+    {
+      "id": "quality-evidence-guide",
+      "version": "2026-12-11.1",
+      "role": "verifier",
+      "path": "docs/QUALITY.md",
+      "sha256": "347041ef2bb088ffa24a4d816e8c070ea9bab374791e8eb728b03e6c069a3c3a",
+      "source_revision": "5455278d3666de4ebddb2d71e5195ec7aa2d253f",
+      "kinds": ["bugfix", "feature", "refactor", "tests"],
+      "tags": ["tests"],
+      "preference": 10
+    },
+    {
+      "id": "exact-review-workflow",
+      "version": "2026-12-11.1",
+      "role": "reviewer",
+      "path": "docs/WORKFLOW.md",
+      "sha256": "e99a6e8d3e67870770a4334fbcf4790a7943b732a57ff0fe8f0897a24d6522dd",
+      "source_revision": "5455278d3666de4ebddb2d71e5195ec7aa2d253f",
+      "kinds": ["bugfix", "documentation", "feature", "refactor", "tests"],
+      "tags": [],
+      "preference": 10
+    }
+  ]
+}
