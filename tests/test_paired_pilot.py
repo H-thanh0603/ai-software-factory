@@ -30,6 +30,21 @@ class PairedPilot(unittest.TestCase):
                        "import os\ndef rule(n):\n    return 0"):
             self.assertEqual(oracle.evaluate_source("shipping", source)["ran"], 0)
 
+    def test_warranty_prompt_and_oracle_agree_on_two_comparisons(self):
+        self.assertIn("nonnegative integer n", paired._spec("warranty"))
+        self.assertIn("one or two operators per chain", paired._spec("warranty"))
+        template = "def rule(n):\n    return 1 if {} else 0\n"
+        for expr in ("0 <= n <= 24", "24 >= n >= 0", "n <= 24"):
+            self.assertEqual(oracle.evaluate_source("warranty", template.format(expr)),
+                             {"ran": 9, "passed": True, "correct": 9})
+        self.assertEqual(oracle.evaluate_source("warranty", template.format("0 <= n < 24")),
+                         {"ran": 9, "passed": False, "correct": 8})
+        for disallowed in ("25 <= n <= open('private')", "0 <= n <= 24 < 25",
+                           "0 <= n is 1", "0 <= (n == 0) <= 2"):
+            with self.subTest(expr=disallowed):
+                self.assertEqual(oracle.evaluate_source("warranty", template.format(disallowed)),
+                                 {"ran": 0, "passed": False, "correct": 0})
+
     def test_full_ten_arm_fixture_includes_every_failed_case_and_cost(self):
         with tempfile.TemporaryDirectory() as tmp:
             state = Path(tmp)/"state"

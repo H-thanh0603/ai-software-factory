@@ -49,7 +49,7 @@ def _sha(data):
 def _spec(task):
     return (oracle.TASKS[task][0] + " Update candidate.py only. Keep exactly def rule(n): "
             "and one return expression. Allowed: integer literals, n, conditional expressions "
-            "such as A if n >= B else C, comparisons, +, -, and //. "
+            "such as A if n >= B else C, integer comparisons (<, <=, >, >=, ==, !=) with one or two operators per chain, +, -, and //. "
             "Use integers (not bool), no annotations, imports, docstrings or other statements. Do not commit.")
 
 

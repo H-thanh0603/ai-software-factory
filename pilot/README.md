@@ -27,3 +27,9 @@ Kết quả xuất ghim SHA của chính Factory; đổi mã giữa đợt thì 
 hai phiên bản. Báo cáo tách cặp cả hai đạt, chỉ Factory đạt, chỉ thủ công đạt,
 và cả hai không đạt. Một task mất tiêu chí bắt buộc dù tổng số task đạt bằng
 nhau vẫn là lỗi chặn nghiệm thu.
+
+
+Phạm vi cú pháp: phép so sánh nhận toán hạng nguyên với một hoặc hai toán tử
+(`0 <= n <= 24` hợp lệ). Các toán hạng đều được kiểm, kể cả sau điều kiện sai.
+Oracle vẫn diễn giải AST, không thực thi mã ứng viên. Không cấp lại điểm cho
+biên nhận cũ khi spec hoặc hash oracle thay đổi; chạy lại cả hai nhánh.

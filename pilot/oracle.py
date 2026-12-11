@@ -10,7 +10,7 @@ TASKS = {
     "shipping": ("For nonnegative integer n (VND), return 0 at/above 699000, otherwise 30000.",
                  ((0, 30000), (1, 30000), (399000, 30000), (698999, 30000), (699000, 0),
                   (699001, 0), (777777, 0), (1000000, 0), (2000000, 0))),
-    "warranty": ("For n whole months elapsed, return 1 through month 24 inclusive, otherwise 0.",
+    "warranty": ("For nonnegative integer n (whole months elapsed), return 1 from month 0 through month 24 inclusive, otherwise 0.",
                  ((0, 1), (1, 1), (12, 1), (23, 1), (24, 1), (25, 0), (26, 0), (36, 0), (120, 0))),
     "restock": ("For n nonnegative units on hand, return 1 only when fewer than 5 units remain.",
                 ((0, 1), (1, 1), (3, 1), (4, 1), (5, 0), (6, 0), (10, 0), (20, 0), (100, 0))),
@@ -38,8 +38,14 @@ def _interpret(expr, n, depth=0):
         a, b, condition = sub(expr.body), sub(expr.orelse), sub(expr.test)
         if type(condition) is bool:
             return a if condition else b
-    if isinstance(expr, ast.Compare) and len(expr.ops) == 1 and type(expr.ops[0]) in COMPARE:
-        return COMPARE[type(expr.ops[0])](sub(expr.left), sub(expr.comparators[0]))
+    if isinstance(expr, ast.Compare) and 1 <= len(expr.ops) <= 2:
+        if any(type(op) not in COMPARE for op in expr.ops):
+            raise ValueError("Unsupported comparison operator")
+        # Validate every operand before comparison, even after a false link.
+        values = [sub(expr.left), *(sub(node) for node in expr.comparators)]
+        if any(type(value) is not int for value in values):
+            raise ValueError("Comparison operands must be integers")
+        return all(COMPARE[type(op)](a, b) for op, a, b in zip(expr.ops, values, values[1:]))
     if isinstance(expr, ast.BinOp) and type(expr.op) in MATH:
         a, b = sub(expr.left), sub(expr.right)
         if type(a) is int and type(b) is int and (not isinstance(expr.op, ast.FloorDiv) or b != 0):
