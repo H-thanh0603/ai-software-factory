@@ -45,6 +45,15 @@ class PairedPilot(unittest.TestCase):
                 self.assertEqual(oracle.evaluate_source("warranty", template.format(disallowed)),
                                  {"ran": 0, "passed": False, "correct": 0})
 
+    def test_elapsed_ms_accepts_only_bounded_plain_integers(self):
+        for value in (0, 123, 1_800_000):
+            with self.subTest(value=value):
+                self.assertEqual(paired._elapsed_ms(value), value)
+                self.assertIs(type(paired._elapsed_ms(value)), int)
+        for value in (-1, 1_800_001, False, True, 1.0, "123", None, [], {}):
+            with self.subTest(value=value):
+                self.assertIsNone(paired._elapsed_ms(value))
+
     def test_full_ten_arm_fixture_includes_every_failed_case_and_cost(self):
         with tempfile.TemporaryDirectory() as tmp:
             state = Path(tmp)/"state"
@@ -61,11 +70,14 @@ class PairedPilot(unittest.TestCase):
                 out = {"status": "completed_unverified", "revision_before": rev,
                        "usage_tokens": {"input_tokens": 1, "cached_input_tokens": 0, "output_tokens": 1}}
                 if role == "builder":
+                    out["elapsed_ms"] = 123
                     expr = ANSWERS[task]
                     if "manual" in w.parts and task == "shipping":
                         expr = "0 if n > 699000 else 30000"
                     (w/"candidate.py").write_text("def rule(n):\n    return "+expr+"\n")
                 else:
+                    if task == "shipping":
+                        out["elapsed_ms"] = "invalid"
                     out["review"] = {"head": rev, "verdict": "pass"}
                 return out
 
@@ -77,6 +89,9 @@ class PairedPilot(unittest.TestCase):
             observed = []
             for task, arm in paired._schedule():
                 r = paired.run_one(state, confirmed=True, agent=fake, handoff=lambda head: len(head) == 40)
+                diagnostics = json.loads((state/task/arm/"provider-diagnostics.json").read_text())
+                self.assertEqual([(d["phase"], d["elapsed_ms"]) for d in diagnostics],
+                                 [("build", 123), ("review", None)])
                 observed.append(r)
                 self.assertEqual((r["task"], r["cohort"]), (task, arm))
                 with self.assertRaises(paired.PilotError):
@@ -91,6 +106,7 @@ class PairedPilot(unittest.TestCase):
             self.assertEqual(len(exp["runs"]), 10)
             self.assertEqual(exp["evidence_kind"], "fixture")
             self.assertNotIn("usage_tokens", json.dumps(exp))
+            self.assertNotIn("elapsed_ms", json.dumps(exp))
             report = compare(exp)
             self.assertIsNone(report["cohorts"]["manual"]["cost"]["total_usd"])
             self.assertEqual(report["cohorts"]["manual"]["case_counts"]["passed"], 44)
