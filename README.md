@@ -70,3 +70,16 @@ human decision. Source paths/spec digests in the request are fixture metadata,
 not proof the candidates exist. The catalog hash above is a sample pin; with
 a different catalog, inspect and approve its contents before pinning it. Reuse
 remains a recommendation, not an instruction to fetch, install or execute.
+
+
+## Kiểm chứng với người vận hành
+
+- [Pilot đối chứng chạy được](pilot/README.md): 5 task tổng hợp × 2 cách
+  bàn giao, ghim mã nguồn Factory, model, Git base và oracle. Mỗi lượt live
+  cần opt-in, nhánh thủ công cần một người thực sự đo thời gian thao tác.
+- `dag_executor.py` gọi callback đã được người vận hành cấu hình trong Python,
+  dừng ở mốc quyết định của con người. Test fixture không chứng minh tự động
+  chạy nhiều Codex hay dùng với code không tin cậy.
+- [Control Room](control-room/README.md) nhận JSON bằng chứng bằng thao tác
+  chọn file local. Không upload, không đồng bộ tự động, không xác thực nguồn file.
+- [Số token và thời gian Codex](docs/CODEX_USAGE.md) không thay cho hóa đơn USD.

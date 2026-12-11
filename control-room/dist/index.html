@@ -1,9 +1,27 @@
 <!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Mô phỏng từng bước của AI Software Factory, với sơ đồ 2D, góc nhìn 3D và các tình huống nghiệm thu."><title>Factory Control Room · AI Software Factory</title><link rel="stylesheet" href="style.css"><script defer src="model.js"></script><script defer src="app.js"></script></head>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Quan sát mô phỏng Factory và xem biên nhận đã lược thông tin trên máy."><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'"><title>Factory Control Room · AI Software Factory</title><link rel="stylesheet" href="style.css"><script defer src="model.js"></script><script defer src="app.js"></script><script defer src="receipt-model.js"></script><script defer src="receipts-view.js"></script></head>
 <body>
-<header class="top"><div class="wrap top-inner"><a class="brand" href="./"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 28 28"><path d="M4 22V12l8 4V8l12 6v8H4Z"/><path d="M17 8V4h4v6M8 19h2m5 0h2m3 0h2"/></svg></span><span>FACTORY <b>CONTROL ROOM</b></span></a><span class="top-badge"><i></i> MÔ PHỎNG · KHÔNG GỌI AGENT</span></div></header>
+<header class="top"><div class="wrap top-inner"><a class="brand" href="./"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 28 28"><path d="M4 22V12l8 4V8l12 6v8H4Z"/><path d="M17 8V4h4v6M8 19h2m5 0h2m3 0h2"/></svg></span><span>FACTORY <b>CONTROL ROOM</b></span></a><span class="top-badge"><i></i> CHỈ ĐỌC · KHÔNG GỌI AGENT</span></div></header>
 <main class="wrap">
-<section class="intro" aria-labelledby="title"><div><div class="eyebrow"><span class="accent-rule"></span> AI SOFTWARE FACTORY <span class="mini-tag">v0.3</span></div><h1 id="title">Phòng điều phối<span>.</span></h1><p>Từ một Issue đến gói đã kiểm tra. Quan sát từng trạm, mở bằng chứng và xem điều gì xảy ra khi một bước bị chặn.</p></div><div class="run-status" id="run-status" aria-live="polite"></div></section>
+<section class="intro" aria-labelledby="title"><div><div class="eyebrow"><span class="accent-rule"></span> AI SOFTWARE FACTORY <span class="mini-tag">v0.3</span></div><h1 id="title">Phòng điều phối<span>.</span></h1><p>Xem luồng mô phỏng từng trạm hoặc nạp biên nhận đã lược thông tin từ máy. Hai nguồn hiển thị riêng.</p></div><div class="run-status" id="run-status" aria-live="polite"></div></section>
+<section class="panel receipt-panel" aria-labelledby="receipt-title">
+<div class="panel-top"><div><div class="eyebrow">TỆP NGƯỜI VẬN HÀNH CHỌN</div><h2 id="receipt-title">Nạp bằng chứng</h2></div><span id="receipt-count" class="small-code"></span></div>
+<div class="receipt-body">
+<p id="receipt-help">Chọn tệp JSON biên nhận của Factory (tối đa 8 KiB mỗi tệp). Dữ liệu chỉ ở trong tab này, không tải lên, không ghi vào sổ theo dõi.</p>
+<div class="receipt-controls">
+<div class="receipt-pick"><label for="receipt-files">Biên nhận trên máy</label><input type="file" id="receipt-files" accept=".json,application/json" multiple aria-describedby="receipt-help"></div>
+<button type="button" id="receipt-load">Nạp tệp đã chọn</button>
+<button type="button" id="receipt-clear">Xóa khỏi phiên</button>
+</div>
+<p id="receipt-status" role="status" aria-live="polite"></p>
+<div class="receipt-filters"><label for="receipt-source">Nguồn hiển thị</label><select id="receipt-source">
+<option value="fixture">Mẫu / mô phỏng</option><option value="local">Local · do người vận hành ghi</option><option value="live">Live · do tệp khai báo</option>
+</select></div>
+<p class="receipt-note">Nguồn và kết quả do tệp khai báo, không được xác thực ở đây. Biên nhận lẻ không chứng minh cả lượt chạy hoặc triển khai thành công.</p>
+<div id="receipt-list"></div>
+</div>
+</section>
+<div class="eyebrow sim-label"><span class="accent-rule"></span> MÔ PHỎNG · DỮ LIỆU MẪU</div>
 <div class="lookup"><div class="scenario"><label for="scenario">Kịch bản</label><select id="scenario"><option value="smooth">Luồng đạt yêu cầu</option><option value="stale">Reviewer kiểm nhầm commit</option><option value="skip">CI không có bằng chứng test</option><option value="readonly">Codex gặp workspace chỉ đọc</option></select></div><p id="scenario-info"></p></div>
 <div class="metrics" aria-label="Tổng quan lượt mô phỏng"><div class="metric"><span>Trạm đã qua</span><strong id="mPassed"></strong></div><div class="metric"><span>Lượt agent</span><strong id="mAgents"></strong></div><div class="metric"><span>Đồng hồ mô phỏng</span><strong id="mTime"></strong></div><div class="metric"><span>Quyền merge</span><strong class="person">Con người</strong></div></div>
 <div class="layout">
@@ -16,7 +34,7 @@
 <aside class="panel inspector" aria-labelledby="inspector-title"><div class="panel-top"><div><div class="eyebrow">CHI TIẾT TRẠM</div><h2 id="inspector-title">Đang quan sát</h2></div><span id="position" class="small-code"></span></div><div class="inspection" id="inspection"></div></aside>
 </div>
 <section class="panel log-panel" aria-labelledby="log-title"><div class="panel-top"><div><div class="eyebrow">TỪNG BƯỚC THEO THỜI GIAN</div><h2 id="log-title">Nhật ký lượt chạy</h2></div><span id="log-count" class="small-code"></span></div><div id="entries" class="entries"></div></section>
-<footer><span>Chỉ dùng dữ liệu mẫu. Không đọc GitHub, không chạy lệnh, không merge hay deploy.</span><a href="https://github.com/H-thanh0603/ai-software-factory/pull/2">Xem mã Factory trên GitHub</a></footer>
+<footer><span>Không lấy dữ liệu tự động, không chạy lệnh, không merge hay deploy.</span><a href="https://github.com/H-thanh0603/ai-software-factory/pull/2">Xem mã Factory trên GitHub</a></footer>
 </main>
 <noscript>Vui lòng bật JavaScript để chạy mô phỏng.</noscript>
 </body></html>
