@@ -182,12 +182,37 @@ def _unique_json(pairs):
     return result
 
 
+_TOKEN_FIELDS = ("input_tokens", "cached_input_tokens", "output_tokens")
+_OPTIONAL_TOKEN_FIELDS = ("cache_write_input_tokens", "reasoning_output_tokens")
+_MAX_TOKEN_COUNT = 2**63 - 1
+
+
+def public_usage(value):
+    """Copy only validated numeric CLI counters; absent or invalid is unknown."""
+    if not isinstance(value, dict):
+        return None
+    usage = {}
+    for key in (*_TOKEN_FIELDS, *_OPTIONAL_TOKEN_FIELDS):
+        if key not in value and key in _OPTIONAL_TOKEN_FIELDS:
+            continue
+        count = value.get(key)
+        if type(count) is not int or not 0 <= count <= _MAX_TOKEN_COUNT:
+            return None
+        usage[key] = count
+    if usage["cached_input_tokens"] > usage["input_tokens"]:
+        return None
+    if usage.get("reasoning_output_tokens", 0) > usage["output_tokens"]:
+        return None
+    return usage
+
+
 def _codex_outcome(code, stdout, stderr, role, head):
     completed, failed, last_message, provider_error = 0, False, None, False
     after_completion = False
+    usage = None
     for line in stdout.split(b"\n"):
         try:
-            event = json.loads(line)
+            event = json.loads(line, object_pairs_hook=_unique_json)
         except (UnicodeError, ValueError, RecursionError):
             continue
         if not isinstance(event, dict):
@@ -195,6 +220,7 @@ def _codex_outcome(code, stdout, stderr, role, head):
         kind = event.get("type")
         if kind == "turn.completed":
             completed += 1
+            usage = public_usage(event.get("usage"))
         elif kind in ("error", "turn.failed"):
             failed = True
             error = event.get("message") if kind == "error" else event.get("error")
@@ -209,16 +235,16 @@ def _codex_outcome(code, stdout, stderr, role, head):
 
     if code != 0 or failed:
         if _HOST_STORAGE.search(stderr):
-            return "setup_required", "host_storage_read_only", None
+            return "setup_required", "host_storage_read_only", None, None
         if provider_error or _AUTH.search(stderr):
-            return "setup_required", "auth_or_quota", None
+            return "setup_required", "auth_or_quota", None, None
         if _FLAGS.search(stderr):
-            return "setup_required", "cli_options", None
-        return "provider_error", "provider_exit", None
+            return "setup_required", "cli_options", None, None
+        return "provider_error", "provider_exit", None, None
     if completed != 1:
-        return "provider_error", "missing_turn_completion", None
+        return "provider_error", "missing_turn_completion", None, None
     if role != "reviewer":
-        return "completed_unverified", None, None
+        return "completed_unverified", None, None, usage
     if not after_completion and isinstance(last_message, str) and len(last_message) <= 256:
         try:
             val = json.loads(last_message, object_pairs_hook=_unique_json)
@@ -226,8 +252,8 @@ def _codex_outcome(code, stdout, stderr, role, head):
             val = None
         if (isinstance(val, dict) and set(val) == {"verdict", "head"} and val["head"] == head
                 and val["verdict"] in ("pass", "fail", "blocked")):
-            return "completed_unverified", None, val
-    return "provider_error", "missing_exact_review", None
+            return "completed_unverified", None, val, usage
+    return "provider_error", "missing_exact_review", None, usage
 
 
 def run_agent(provider, role, worktree, prompt, *, model=None, timeout_s=300, out_dir,
@@ -252,7 +278,7 @@ def run_agent(provider, role, worktree, prompt, *, model=None, timeout_s=300, ou
         "schema_version": 1, "status": "unsupported", "reason": "live_provider_unsupported",
         "provider": provider, "role": role, "model_pinned": model is not None,
         "revision_before": None, "revision_after": None, "elapsed_ms": 0,
-        "exit_code": None, "output_bytes": 0, "review": None,
+        "exit_code": None, "output_bytes": 0, "review": None, "usage_tokens": None,
         "evidence": False, "approved": False,
     }
     if provider == "codex" and os.name == "posix":
@@ -283,8 +309,8 @@ def run_agent(provider, role, worktree, prompt, *, model=None, timeout_s=300, ou
             else:
                 result.update(exit_code=code, output_bytes=len(stdout) + len(stderr))
                 if stage == "exited":
-                    status, reason, review = _codex_outcome(code, stdout, stderr, role, before)
-                    result.update(status=status, reason=reason, review=review)
+                    status, reason, review, usage = _codex_outcome(code, stdout, stderr, role, before)
+                    result.update(status=status, reason=reason, review=review, usage_tokens=usage)
                 else:
                     result.update(status=stage, reason=stage)
             result["elapsed_ms"] = round((time.monotonic() - started) * 1000)

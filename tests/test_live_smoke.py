@@ -84,6 +84,22 @@ class LiveSmoke(unittest.TestCase):
         self.assertEqual(blocked["provider_diagnostic"], {})
         self.assertNotIn("private-path-or-token", json.dumps(blocked))
 
+    def test_usage_and_time_do_not_imply_dollars(self):
+        original = self.fake(GOOD)
+
+        def with_usage(*args, **kwargs):
+            result = original(*args, **kwargs)
+            return result | {"usage_tokens": {"input_tokens": 17, "cached_input_tokens": 0,
+                                             "output_tokens": 3, "extra": "private-marker"}}
+
+        report = run_smoke(confirmed=True, agent=with_usage)
+        for role in ("builder", "reviewer"):
+            self.assertEqual(report["provider_usage_tokens"][role],
+                             {"input_tokens": 17, "cached_input_tokens": 0, "output_tokens": 3})
+            self.assertGreaterEqual(report["provider_elapsed_ms"][role], 0)
+        self.assertIsNone(report["provider_cost_usd"])
+        self.assertNotIn("private-marker", json.dumps(report))
+
     def test_off_by_one_fails_even_when_reviewer_passes(self):
         report = run_smoke(confirmed=True, agent=self.fake(OFF_BY_ONE))
         self.assertEqual(report["reason"], "mandatory_checks_failed")
