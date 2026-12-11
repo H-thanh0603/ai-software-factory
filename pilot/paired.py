@@ -241,6 +241,10 @@ def _usage(value):
     return dict(value)
 
 
+def _elapsed_ms(value):
+    return value if type(value) is int and 0 <= value <= 1_800_000 else None
+
+
 def run_one(root, *, confirmed=False, agent=None, handoff=None):
     """One opt-in arm; injection via Python is confined to visibly labeled fixture campaigns."""
     from agent_exec import run_agent
@@ -298,7 +302,11 @@ def run_one(root, *, confirmed=False, agent=None, handoff=None):
                               out_dir=directory/"provider-receipts", confirm=True)
             entry["outcome"] = ("completed" if report.get("status") == "completed_unverified" else "failed")
             _save(directory/"attempts.json", attempts)
-            diagnostics.append({"phase": PHASE[role], "usage_tokens": _usage(report.get("usage_tokens"))})
+            diagnostics.append({
+                "phase": PHASE[role],
+                "usage_tokens": _usage(report.get("usage_tokens")),
+                "elapsed_ms": _elapsed_ms(report.get("elapsed_ms")),
+            })
             _save(directory/"provider-diagnostics.json", diagnostics)
             return report
         try:
