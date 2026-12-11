@@ -77,6 +77,49 @@ print(json.dumps({"ran":1,"passed":got==2}))
         self.assertEqual(got['reason'],'reviewer_not_verified')
         self.assertEqual(self.factory().status('test')['state'],'blocked')
 
+    def test_rejection_handoff_keeps_why_and_blocks_release(self):
+        finding={"path":"target.py","line":2,"expected":"Add one.","observed":"Adds five."}
+        self.variant='bad'
+        def agent(provider,role,w,prompt,**kw):
+            out=self.simulate(provider,role,w,prompt,**kw)
+            if role=='reviewer':
+                out['review']['verdict']='fail'
+                out['review_findings']=[finding]
+            return out
+        got=run_pipeline(**self.opts,agent=agent)
+        self.assertEqual(got['reason'],'reviewer_fail')
+        self.assertEqual(got['review_handoff'],{'head':got['head'],'verdict':'fail',
+                                                'status':'actionable','findings':[finding]})
+        doc=json.loads((self.state/'runs'/'test.json').read_text())
+        self.assertEqual(doc['review_handoff'],got['review_handoff'])
+        state=self.factory().status('test')
+        self.assertEqual(state['state'],'changes_requested')
+        self.assertEqual(state['checks'],[])
+        self.assertNotIn(finding['observed'],json.dumps(state))
+
+    def test_wrong_head_never_exports_findings(self):
+        self.variant='stale'
+        def agent(provider,role,w,prompt,**kw):
+            out=self.simulate(provider,role,w,prompt,**kw)
+            if role=='reviewer':
+                out['review']['verdict']='fail'
+                out['review_findings']=[{"path":"target.py","line":2,"expected":"Correction.","observed":"Stale proof."}]
+            return out
+        got=run_pipeline(**self.opts,agent=agent)
+        self.assertEqual(got['reason'],'reviewer_not_verified')
+        self.assertNotIn('review_handoff',got)
+        self.assertEqual(self.factory().status('test')['state'],'blocked')
+
+    def test_rejection_without_findings_is_not_accepted(self):
+        def agent(provider,role,w,prompt,**kw):
+            out=self.simulate(provider,role,w,prompt,**kw)
+            if role=='reviewer':out['review']['verdict']='blocked'
+            return out
+        got=run_pipeline(**self.opts,agent=agent)
+        self.assertEqual(got['review_handoff']['status'],'no_findings')
+        self.assertIsNone(got['review_handoff']['findings'])
+        self.assertEqual(got['stage'],'blocked')
+
     def test_scope_and_opt_in(self):
         with self.assertRaises(PipelineError):
             run_pipeline(**(self.opts|{'confirmed':False}),agent=self.simulate)
