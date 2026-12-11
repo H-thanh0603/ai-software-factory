@@ -110,6 +110,14 @@ print('{"type":"turn.completed"}')
         self.assertNotEqual(missing["receipt_path"], unsupported["receipt_path"])
         self.assertFalse(unsupported["approved"])
 
+    def test_read_only_provider_startup_has_a_fixed_diagnostic(self):
+        self.stub('import sys\nprint("Error: failed to initialize in-process app-server client: '
+                  'Read-only file system (os error 30): private-path", file=sys.stderr)\nsys.exit(1)\n')
+        receipt = self.run_exec()
+        self.assertEqual((receipt["status"], receipt["reason"]),
+                         ("setup_required", "host_storage_read_only"))
+        self.assertNotIn("private-path", json.dumps(receipt))
+
     def test_auth_and_cli_errors_are_sanitized(self):
         self.stub('import sys\nprint("Not logged in sensitive-credential", file=sys.stderr)\nsys.exit(1)\n')
         receipt = self.run_exec()

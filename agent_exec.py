@@ -22,6 +22,17 @@ _AUTH = re.compile(
     re.IGNORECASE,
 )
 _FLAGS = re.compile(rb"unexpected argument|unknown option|unrecognized option", re.IGNORECASE)
+_HOST_STORAGE = re.compile(
+    rb"(?:failed to initialize (?:in-process )?app-server client|unable to open database file)"
+    rb"[^\n]{0,160}(?:read-only file system|os error 30)|"
+    rb"read-only file system \(os error 30\)", re.IGNORECASE,
+)
+PUBLIC_DIAGNOSTICS = frozenset({
+    "auth_or_quota", "cli_options", "host_storage_read_only", "provider_exit",
+    "missing_turn_completion", "missing_exact_review", "live_provider_unsupported",
+    "codex_missing", "codex_not_executable", "timed_out", "output_limit",
+})
+
 # Restrict the native preset; deliberately do not add approval bypass or extra writable roots.
 _CODEX_OPTS = [
     "--ephemeral", "--ignore-user-config",
@@ -197,6 +208,8 @@ def _codex_outcome(code, stdout, stderr, role, head):
                 last_message = event["item"].get("text")
 
     if code != 0 or failed:
+        if _HOST_STORAGE.search(stderr):
+            return "setup_required", "host_storage_read_only", None
         if provider_error or _AUTH.search(stderr):
             return "setup_required", "auth_or_quota", None
         if _FLAGS.search(stderr):
