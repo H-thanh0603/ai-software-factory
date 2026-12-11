@@ -1,0 +1,58 @@
+{
+  "protected_path_submission": "blocked",
+  "self_review": "blocked",
+  "pass_without_checks": "blocked",
+  "bad_candidate": {
+    "schema_version": 1,
+    "revision": "de5d6bc0696f6c601bc078ed3aa63dbb3c3754ee",
+    "passed": false,
+    "status": "failed",
+    "checks": [
+      {
+        "id": "ram-spec",
+        "evidence": "json",
+        "revision": "de5d6bc0696f6c601bc078ed3aa63dbb3c3754ee",
+        "passed": false,
+        "status": "failed",
+        "reason": "verifier_rejected",
+        "returncode": 0,
+        "duration_ms": 41,
+        "output_bytes": 42,
+        "truncated": false,
+        "output_sha256": "2c4c90ae69de8ea0d0f3842da4145f59e41eecb2c218ffaf26d1f177e40a82c2",
+        "tests_run": 9
+      }
+    ]
+  },
+  "stale_review": "blocked",
+  "good_candidate": {
+    "schema_version": 1,
+    "revision": "ae29d48fa1cf4e20cde71215af3d50f7cf0cb97c",
+    "passed": true,
+    "status": "passed",
+    "checks": [
+      {
+        "id": "ram-spec",
+        "evidence": "json",
+        "revision": "ae29d48fa1cf4e20cde71215af3d50f7cf0cb97c",
+        "passed": true,
+        "status": "passed",
+        "reason": "tests_passed",
+        "returncode": 0,
+        "duration_ms": 45,
+        "output_bytes": 41,
+        "truncated": false,
+        "output_sha256": "167ee8c7e134cd07d4a7b3295b195dfd764ba1e8baa4b3eaefa5559888285d46",
+        "tests_run": 9
+      }
+    ]
+  },
+  "approval": {
+    "task": "ram",
+    "revision": 2,
+    "head": "ae29d48fa1cf4e20cde71215af3d50f7cf0cb97c",
+    "state": "approved",
+    "merged": false
+  },
+  "provider_calls": 0
+}

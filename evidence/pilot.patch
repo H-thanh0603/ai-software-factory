@@ -1,0 +1,17 @@
+diff --git a/shipping.py b/shipping.py
+index 2dad9a1..a935973 100644
+--- a/shipping.py
++++ b/shipping.py
+@@ -1,2 +1,11 @@
+ def fee_vnd(subtotal, service="standard"):
+-    raise NotImplementedError
++    """Calculate a shipping fee in whole Vietnamese đồng."""
++    if isinstance(subtotal, bool) or not isinstance(subtotal, int) or subtotal < 0:
++        raise ValueError("subtotal must be a non-negative integer")
++    if service not in ("standard", "express"):
++        raise ValueError("unknown shipping service")
++    if subtotal == 0:
++        return 0
++    if service == "express":
++        return 50_000
++    return 0 if subtotal >= 699_000 else 30_000

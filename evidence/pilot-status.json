@@ -1,0 +1,122 @@
+{
+  "id": "shipping-pilot",
+  "spec": "# Tính phí giao hàng giả lập\nImplement only repo/shipping.py: fee_vnd(subtotal, service=\"standard\") returns int, raises ValueError for bool, non-int, negative values, or unknown service. standard is 0 for subtotal>=699000 otherwise 30000, except subtotal==0 returns 0. Express is 50000 for every positive subtotal, 0 for empty basket. Validate service even if subtotal is zero. No imports or external systems.\n",
+  "rubric": "Check zero subtotal, cutoff exactly and one below, express at and above cutoff, unknown service at zero, bool and negative/invalid values. Inspect that only shipping.py is changed. Do not send orders or use real merchant data.\n",
+  "base": "70deedb0313f3b90d60022bafe98adcb271e2260",
+  "revision": 1,
+  "state": "ready_for_approval",
+  "policy_sha": "f07b68427629e795e535ab303d6727159a3e14ca1f444799d4bf74ec22175236",
+  "reviews": [
+    {
+      "task": "shipping-pilot",
+      "revision": 1,
+      "head": "86992bc9a9b3b66a0caab3f80fb6a5312dc45141",
+      "builder": "astra-builder",
+      "status": "reported",
+      "reviewer": "astra-reviewer",
+      "deadline": null,
+      "attempts": 1,
+      "verdict": "pass",
+      "evidence": "Independent Astra reviewer accepted exact immutable blob and diff; only shipping.py changed. Separate 20/20 cases passed incl. cutoff, express, empty basket, invalid values/types and unknown service at zero. No approval or merge.\n"
+    }
+  ],
+  "checks": [
+    {
+      "revision": 1,
+      "reviewer": "astra-reviewer",
+      "policy_sha": "f07b68427629e795e535ab303d6727159a3e14ca1f444799d4bf74ec22175236",
+      "spec_sha": "3fc20887099420e1bc19246f43406a36005efa2b5219e936e9e331fc20f5f7c0",
+      "evidence": {
+        "schema_version": 1,
+        "revision": "86992bc9a9b3b66a0caab3f80fb6a5312dc45141",
+        "passed": true,
+        "status": "passed",
+        "checks": [
+          {
+            "id": "shipping-spec",
+            "evidence": "json",
+            "revision": "86992bc9a9b3b66a0caab3f80fb6a5312dc45141",
+            "passed": true,
+            "status": "passed",
+            "reason": "tests_passed",
+            "returncode": 0,
+            "duration_ms": 44,
+            "output_bytes": 28,
+            "truncated": false,
+            "output_sha256": "a90820c844711c6a6eebde3be7dcf21f32fbf6c74606884332301b9186d98a89",
+            "tests_run": 13
+          }
+        ]
+      }
+    }
+  ],
+  "events": [
+    {
+      "sequence": 1,
+      "task": "shipping-pilot",
+      "at": 1796981299,
+      "kind": "created",
+      "detail": {
+        "base": "70deedb0313f3b90d60022bafe98adcb271e2260"
+      }
+    },
+    {
+      "sequence": 2,
+      "task": "shipping-pilot",
+      "at": 1796981299,
+      "kind": "review_queued",
+      "detail": {
+        "revision": 1,
+        "head": "86992bc9a9b3b66a0caab3f80fb6a5312dc45141",
+        "builder": "astra-builder"
+      }
+    },
+    {
+      "sequence": 3,
+      "task": "shipping-pilot",
+      "at": 1796981299,
+      "kind": "review_claimed",
+      "detail": {
+        "revision": 1,
+        "reviewer": "astra-reviewer"
+      }
+    },
+    {
+      "sequence": 4,
+      "task": "shipping-pilot",
+      "at": 1796981299,
+      "kind": "local_checks_started",
+      "detail": {
+        "revision": 1,
+        "head": "86992bc9a9b3b66a0caab3f80fb6a5312dc45141",
+        "reviewer": "astra-reviewer"
+      }
+    },
+    {
+      "sequence": 5,
+      "task": "shipping-pilot",
+      "at": 1796981299,
+      "kind": "local_checks_recorded",
+      "detail": {
+        "revision": 1,
+        "head": "86992bc9a9b3b66a0caab3f80fb6a5312dc45141",
+        "reviewer": "astra-reviewer",
+        "passed": true,
+        "policy_sha": "f07b68427629e795e535ab303d6727159a3e14ca1f444799d4bf74ec22175236",
+        "spec_sha": "3fc20887099420e1bc19246f43406a36005efa2b5219e936e9e331fc20f5f7c0"
+      }
+    },
+    {
+      "sequence": 6,
+      "task": "shipping-pilot",
+      "at": 1796981300,
+      "kind": "review_reported",
+      "detail": {
+        "revision": 1,
+        "head": "86992bc9a9b3b66a0caab3f80fb6a5312dc45141",
+        "reviewer": "astra-reviewer",
+        "verdict": "pass"
+      }
+    }
+  ]
+}
