@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "project": "factory-fixture",
+  "kind": "bugfix",
+  "base_sha": "5455278d3666de4ebddb2d71e5195ec7aa2d253f",
+  "spec_sha256": "81656edff4187412d114a9381e41c5f32df0d96de075b0a888ba308cb7e1b697",
+  "max_parallel": 2,
+  "max_agent_calls": 4,
+  "max_agent_seconds": 240,
+  "agent_timeout_s": 45,
+  "allow_resources": ["adapter-handoff-guide", "quality-evidence-guide", "exact-review-workflow"],
+  "items": [
+    {"id": "cart", "paths": ["src/cart.py"], "tags": ["git", "tests", "python"]},
+    {"id": "catalog", "paths": ["src/catalog.py"], "tags": ["python"]}
+  ]
+}
