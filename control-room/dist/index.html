@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Mô phỏng từng bước của AI Software Factory, với sơ đồ 2D, góc nhìn 3D và các tình huống nghiệm thu."><title>Factory Control Room · AI Software Factory</title><link rel="stylesheet" href="style.css"><script defer src="model.js"></script><script defer src="app.js"></script></head>
+<body>
+<header class="top"><div class="wrap top-inner"><a class="brand" href="./"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 28 28"><path d="M4 22V12l8 4V8l12 6v8H4Z"/><path d="M17 8V4h4v6M8 19h2m5 0h2m3 0h2"/></svg></span><span>FACTORY <b>CONTROL ROOM</b></span></a><span class="top-badge"><i></i> MÔ PHỎNG · KHÔNG GỌI AGENT</span></div></header>
+<main class="wrap">
+<section class="intro" aria-labelledby="title"><div><div class="eyebrow"><span class="accent-rule"></span> AI SOFTWARE FACTORY <span class="mini-tag">v0.3</span></div><h1 id="title">Phòng điều phối<span>.</span></h1><p>Từ một Issue đến gói đã kiểm tra. Quan sát từng trạm, mở bằng chứng và xem điều gì xảy ra khi một bước bị chặn.</p></div><div class="run-status" id="run-status" aria-live="polite"></div></section>
+<div class="lookup"><div class="scenario"><label for="scenario">Kịch bản</label><select id="scenario"><option value="smooth">Luồng đạt yêu cầu</option><option value="stale">Reviewer kiểm nhầm commit</option><option value="skip">CI không có bằng chứng test</option><option value="readonly">Codex gặp workspace chỉ đọc</option></select></div><p id="scenario-info"></p></div>
+<div class="metrics" aria-label="Tổng quan lượt mô phỏng"><div class="metric"><span>Trạm đã qua</span><strong id="mPassed"></strong></div><div class="metric"><span>Lượt agent</span><strong id="mAgents"></strong></div><div class="metric"><span>Đồng hồ mô phỏng</span><strong id="mTime"></strong></div><div class="metric"><span>Quyền merge</span><strong class="person">Con người</strong></div></div>
+<div class="layout">
+<section class="panel map-panel" aria-labelledby="map-title">
+<div class="panel-top"><div><div class="eyebrow">BẢN ĐỒ ĐIỀU PHỐI</div><h2 id="map-title">Các trạm xử lý</h2></div><div class="segment" aria-label="Góc nhìn"><button id="view2" aria-pressed="false">2D</button><button id="view3" aria-pressed="true">3D</button></div></div>
+<div class="player"><div class="transport"><button id="reset" title="Về đầu" aria-label="Về đầu">↺</button><button id="back" title="Bước trước" aria-label="Bước trước">‹</button><button class="play" id="play">▶ Chạy</button><button id="next" title="Bước tiếp" aria-label="Bước tiếp">›</button><label class="speed-label" for="speed">Tốc độ <select id="speed"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label></div><div class="seek"><label for="scrub" id="seek-label">Bước 0/0</label><input type="range" id="scrub" min="0" max="0" value="0"></div></div>
+<div class="canvas" id="canvas"><div id="map" class="map"></div><span class="board-caption" id="board-caption"></span></div>
+<div class="legend"><span><i class="wait"></i> Chờ</span><span><i class="running"></i> Đang chạy</span><span><i class="pass"></i> Đạt</span><span><i class="block"></i> Bị chặn</span><span><i class="skip"></i> Không chạy</span></div>
+</section>
+<aside class="panel inspector" aria-labelledby="inspector-title"><div class="panel-top"><div><div class="eyebrow">CHI TIẾT TRẠM</div><h2 id="inspector-title">Đang quan sát</h2></div><span id="position" class="small-code"></span></div><div class="inspection" id="inspection"></div></aside>
+</div>
+<section class="panel log-panel" aria-labelledby="log-title"><div class="panel-top"><div><div class="eyebrow">TỪNG BƯỚC THEO THỜI GIAN</div><h2 id="log-title">Nhật ký lượt chạy</h2></div><span id="log-count" class="small-code"></span></div><div id="entries" class="entries"></div></section>
+<footer><span>Chỉ dùng dữ liệu mẫu. Không đọc GitHub, không chạy lệnh, không merge hay deploy.</span><a href="https://github.com/H-thanh0603/ai-software-factory/pull/2">Xem mã Factory trên GitHub</a></footer>
+</main>
+<noscript>Vui lòng bật JavaScript để chạy mô phỏng.</noscript>
+</body></html>
