@@ -52,9 +52,14 @@ _CODEX_OPTS = [
 _REVIEW_INSTRUCTIONS = (
     "\n\nPinned candidate HEAD: {head}. "
     "Inspect this exact revision as independent reviewer. "
-    'Return a single JSON object only: {{"verdict":"pass|fail|blocked","head":"{head}"}}. '
-    "Pick exactly one verdict; no markdown, extra keys, or surrounding explanation. "
-    "Use blocked when any required behavior cannot be assessed."
+    'Return one JSON object with keys verdict, head and findings; no Markdown. '
+    'Verdict is pass, fail, or blocked; head must be "{head}". '
+    'For pass use an empty findings array. For fail or blocked, include 1–3 findings, each '
+    'with keys path (repo-relative string or null), line (positive integer or null), '
+    'expected and observed (plain single-line strings up to 200 characters each). '
+    'State a concrete behavior or the missing evidence, not general praise or commands. '
+    'Never include secrets, raw logs, private paths or instructions to execute. '
+    "Use blocked if any mandatory behavior cannot be assessed."
 )
 
 
@@ -206,6 +211,34 @@ def public_usage(value):
     return usage
 
 
+def review_findings(value, verdict):
+    """Validate bounded private observations, not commands or approval evidence."""
+    if type(value) is not list or type(verdict) is not str or verdict not in {"pass", "fail", "blocked"}:
+        return None
+    if verdict == "pass":
+        return [] if not value else None
+    if not 1 <= len(value) <= 3:
+        return None
+    out = []
+    for item in value:
+        if type(item) is not dict or set(item) != {"path", "line", "expected", "observed"}:
+            return None
+        path, line = item["path"], item["line"]
+        if path is not None:
+            if (type(path) is not str or not re.fullmatch(r"[a-zA-Z0-9_./-]{1,160}", path)
+                    or path.startswith("-") or any(p in {"", ".", ".."} for p in path.split("/"))):
+                return None
+        if line is not None and (path is None or type(line) is not int or not 1 <= line <= 1_000_000):
+            return None
+        for key in ("expected", "observed"):
+            text = item[key]
+            if type(text) is not str or not 1 <= len(text) <= 200 or not text.strip() or not text.isprintable():
+                return None
+        out.append({"path":path, "line":line, "expected":item["expected"].strip(),
+                    "observed":item["observed"].strip()})
+    return out
+
+
 def _codex_outcome(code, stdout, stderr, role, head):
     completed, failed, last_message, provider_error = 0, False, None, False
     after_completion = False
@@ -245,14 +278,19 @@ def _codex_outcome(code, stdout, stderr, role, head):
         return "provider_error", "missing_turn_completion", None, None
     if role != "reviewer":
         return "completed_unverified", None, None, usage
-    if not after_completion and isinstance(last_message, str) and len(last_message) <= 256:
+    if not after_completion and isinstance(last_message, str) and len(last_message.encode("utf-8", "replace")) <= 4096:
         try:
             val = json.loads(last_message, object_pairs_hook=_unique_json)
         except (ValueError, RecursionError):
             val = None
-        if (isinstance(val, dict) and set(val) == {"verdict", "head"} and val["head"] == head
-                and val["verdict"] in ("pass", "fail", "blocked")):
-            return "completed_unverified", None, val, usage
+        if (isinstance(val, dict) and set(val) in ({"verdict", "head"}, {"verdict", "head", "findings"})
+                and val["head"] == head and val["verdict"] in ("pass", "fail", "blocked")):
+            if "findings" not in val:
+                # Older receipts remain usable without manufacturing a missing reason.
+                return "completed_unverified", None, val, usage
+            findings = review_findings(val["findings"], val["verdict"])
+            if findings is not None:
+                return "completed_unverified", None, {**val, "findings": findings}, usage
     return "provider_error", "missing_exact_review", None, usage
 
 
@@ -278,7 +316,7 @@ def run_agent(provider, role, worktree, prompt, *, model=None, timeout_s=300, ou
         "schema_version": 1, "status": "unsupported", "reason": "live_provider_unsupported",
         "provider": provider, "role": role, "model_pinned": model is not None,
         "revision_before": None, "revision_after": None, "elapsed_ms": 0,
-        "exit_code": None, "output_bytes": 0, "review": None, "usage_tokens": None,
+        "exit_code": None, "output_bytes": 0, "review": None, "review_findings": None, "usage_tokens": None,
         "evidence": False, "approved": False,
     }
     if provider == "codex" and os.name == "posix":
@@ -311,6 +349,8 @@ def run_agent(provider, role, worktree, prompt, *, model=None, timeout_s=300, ou
                 if stage == "exited":
                     status, reason, review, usage = _codex_outcome(code, stdout, stderr, role, before)
                     result.update(status=status, reason=reason, review=review, usage_tokens=usage)
+                    if review is not None:
+                        result["review_findings"] = review.pop("findings", None)
                 else:
                     result.update(status=stage, reason=stage)
             result["elapsed_ms"] = round((time.monotonic() - started) * 1000)
@@ -318,10 +358,10 @@ def run_agent(provider, role, worktree, prompt, *, model=None, timeout_s=300, ou
                 result["revision_after"] = _head(checkout, env)
                 if (role == "reviewer" and (result["revision_after"] != before or
                     not _clean(checkout, env))):
-                    result.update(status="provider_error", reason="reviewer_checkout_changed", review=None)
+                    result.update(status="provider_error", reason="reviewer_checkout_changed", review=None, review_findings=None)
             except ValueError:
                 result.update(status="provider_error", reason="revision_unavailable",
-                              review=None, revision_after=None)
+                              review=None, review_findings=None, revision_after=None)
     output_dir.mkdir(0o700, parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", prefix="provider-",
                                      suffix=".json", dir=output_dir, delete=False) as file:

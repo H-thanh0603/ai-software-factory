@@ -186,6 +186,45 @@ print('{"type":"turn.completed"}')
                                  ("provider_error", "missing_exact_review"))
                 self.assertIsNone(receipt["review"])
 
+    def test_reviewer_retains_only_bounded_exact_findings(self):
+        finding = {"path":"dist/index.html","line":15,
+                   "expected":"Keep size M and page 2 after returning to the catalog.",
+                   "observed":"Header link drops the query and opens page 1."}
+        message = {"head":self.sha,"verdict":"fail","findings":[finding]}
+        self.stub(self.review_message(json.dumps(message)))
+        receipt = self.run_exec("reviewer")
+        self.assertEqual(receipt["review"], {"head":self.sha,"verdict":"fail"})
+        self.assertEqual(receipt["review_findings"], [finding])
+        self.assertEqual(json.loads(Path(receipt["receipt_path"]).read_text())["review_findings"], [finding])
+        self.assertEqual(stat.S_IMODE(Path(receipt["receipt_path"]).stat().st_mode), 0o600)
+        self.assertFalse(receipt["approved"])
+
+        for bad in ({"path":"../outside"}, {"path":"/outside"}, {"line":True},
+                    {"path":None}, {"observed":"extra\nline"}, {"expected":"x"*201}, {"raw":"x"}):
+            with self.subTest(bad=bad):
+                self.stub(self.review_message(json.dumps({**message, "findings":[{**finding, **bad}]})))
+                outcome = self.run_exec("reviewer")
+                self.assertEqual(outcome["reason"],"missing_exact_review")
+                self.assertIsNone(outcome["review_findings"])
+
+        for altered in ({"head":"0"*40},{"verdict":"pass"},{"findings":[finding]*4},{"findings":[]}):
+            with self.subTest(altered=altered):
+                self.stub(self.review_message(json.dumps({**message, **altered})))
+                outcome = self.run_exec("reviewer")
+                self.assertEqual(outcome["reason"],"missing_exact_review")
+                self.assertIsNone(outcome["review_findings"])
+
+        self.stub(self.review_message(json.dumps({"head":self.sha,"verdict":"pass","findings":[]})))
+        self.assertEqual(self.run_exec("reviewer")["review_findings"],[])
+
+    def test_findings_on_a_changed_checkout_are_discarded(self):
+        msg = self.review_message(json.dumps({"head":self.sha,"verdict":"blocked","findings":[
+            {"path":None,"line":None,"expected":"Browser evidence.","observed":"No browser evidence supplied."}]}))
+        self.stub('from pathlib import Path\nPath("product.txt").write_text("changed")\n' + msg)
+        outcome = self.run_exec("reviewer")
+        self.assertEqual(outcome["reason"],"reviewer_checkout_changed")
+        self.assertIsNone(outcome["review_findings"])
+
     def test_reviewer_message_after_completed_turn_not_accepted(self):
         terminal_then_message = 'print(\'{"type":"turn.completed"}\')\n' + self.review_message(
             json.dumps({"head": self.sha, "verdict": "pass"})).splitlines()[0] + "\n"

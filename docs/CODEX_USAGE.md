@@ -6,3 +6,13 @@ thiếu sự kiện kết thúc, timeout hoặc dữ liệu sai kiểu thì `nul
 Token cache là một phần của input, không cộng thêm lần nữa. Bộ đếm không
 đại diện cho số tiền; USD vẫn `null` khi chưa có hóa đơn quy thuộc. Không
 đọc hoặc lưu transcript, stdout thô hay thông tin đăng nhập.
+
+
+### Khi review không đạt
+
+Với `pipeline.py`, mở biên nhận cục bộ `runs/<task>.json` trong thư mục state.
+`review_handoff` ghim SHA bị chặn, verdict và tối đa ba phát hiện có đường dẫn tương đối,
+dòng (nếu biết), hành vi mong đợi và quan sát được. `no_findings` nghĩa là reviewer trả
+verdict cũ mà không nêu được lý do; không được coi là pass. Biên nhận này dành cho người
+vận hành: không đính vào PR hay đưa nguyên văn vào lệnh hoặc prompt sửa mã tự động.
+Lý do review không thay thế bộ kiểm độc lập, không tự retry, push, merge hoặc deploy.
