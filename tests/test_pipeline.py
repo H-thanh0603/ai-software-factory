@@ -120,6 +120,93 @@ print(json.dumps({"ran":1,"passed":got==2}))
         self.assertIsNone(got['review_handoff']['findings'])
         self.assertEqual(got['stage'],'blocked')
 
+    def repair_agent(self, mode):
+        def agent(provider,role,w,prompt,**kwargs):
+            rev=git(w,'rev-parse','HEAD')
+            fourth=len(self.calls)==3
+            self.calls.append((role,rev))
+            out={"status":"completed_unverified","revision_before":rev}
+            if role=="builder":
+                if len(self.calls)==1:
+                    (w/'target.py').write_text('def unit(n):\n    return n + 5\n')
+                else:
+                    self.assertIn('"path": "target.py"',prompt)
+                    self.assertNotIn("out-of-scope reviewer text",prompt)
+                    if mode=="repair_scope":
+                        (w/'OTHER').write_text("rejected")
+                    (w/'target.py').write_text('def unit(n):\n    return n + '+('8' if mode=='repair_bad' else '1')+'\n')
+            else:
+                verdict="pass" if fourth and mode!="both_fail" else "fail"
+                if mode=="blocked":
+                    verdict="blocked"
+                out["review"]={"verdict":verdict,"head":self.base if (mode=="stale" or (fourth and mode=="repair_stale")) else rev}
+                if verdict!="pass" and mode!="legacy":
+                    out["review_findings"]=[{"path":"OTHER" if mode=="out_of_scope" else "target.py",
+                        "line":2,"expected":"Adds one.","observed":"out-of-scope reviewer text"}]
+            return out
+        return agent
+
+    def test_one_repair_starts_from_rejected_head_checks_only_replacement(self):
+        got=run_pipeline(**(self.opts|{"repair_once":True,"max_seconds":40}),agent=self.repair_agent("ok"))
+        self.assertEqual(got["stage"],"ready_for_draft_pr")
+        self.assertEqual(got["budget"]["calls_used"],4)
+        rejected=got["repair"]["rejected_head"]
+        self.assertEqual(got["repair"]["replacement_head"],got["head"])
+        self.assertEqual(self.calls,[("builder",self.base),("reviewer",rejected),("builder",rejected),("reviewer",got["head"])])
+        self.assertEqual(git(self.repo,"rev-parse",got["head"]+"^"),rejected)
+        self.assertEqual(git(self.repo,"rev-parse",got["branch"]),got["head"])
+        self.assertEqual(git(self.repo,"rev-parse","HEAD"),self.base)
+        state=self.factory().status("test")
+        self.assertEqual(state["revision"],2)
+        self.assertEqual([x["evidence"]["revision"] for x in state["checks"]],[got["head"]])
+        self.assertEqual(got["repair"]["rejected_review"]["verdict"],"fail")
+        self.assertEqual(state["state"],"ready_for_approval")
+
+    def test_enabled_repair_never_spends_extra_calls_on_first_pass(self):
+        got=run_pipeline(**(self.opts|{"repair_once":True,"max_seconds":40}),agent=self.simulate)
+        self.assertEqual(got["stage"],"ready_for_draft_pr")
+        self.assertEqual(got["budget"]["calls_used"],2)
+        self.assertNotIn("repair",got)
+
+    def test_repair_is_explicit_and_requires_budget(self):
+        with self.assertRaisesRegex(PipelineError,"budget"):
+            run_pipeline(**(self.opts|{"repair_once":True}),agent=self.repair_agent("ok"))
+        self.assertEqual(self.calls,[])
+        got=run_pipeline(**self.opts,agent=self.repair_agent("ok"))
+        self.assertEqual(got["stage"],"blocked")
+        self.assertEqual(len(self.calls),2)
+        self.assertNotIn("repair",got)
+
+    def test_no_repair_on_unknown_out_of_scope_or_stale_findings(self):
+        for mode in ("blocked","out_of_scope","stale","legacy"):
+            with self.subTest(mode=mode):
+                self.calls=[]
+                opts=self.opts|{"repair_once":True,"max_seconds":40,"task_id":mode.replace("_","-")}
+                got=run_pipeline(**opts,agent=self.repair_agent(mode))
+                self.assertEqual(len(self.calls),2)
+                self.assertEqual(got["stage"],"blocked")
+                self.assertNotIn("repair",got)
+
+    def test_second_attempt_cannot_bypass_review_checks_or_call_limit(self):
+        for mode,reason in (("both_fail","reviewer_fail"),("repair_bad","mandatory_checks_failed"),
+                            ("repair_stale","reviewer_not_verified")):
+            with self.subTest(mode=mode):
+                self.calls=[]
+                got=run_pipeline(**(self.opts|{"repair_once":True,"max_seconds":40,"task_id":mode.replace("_","-")}),
+                                 agent=self.repair_agent(mode))
+                self.assertEqual((got["stage"],got["reason"]),("blocked",reason))
+                self.assertEqual(len(self.calls),4)
+                self.assertEqual(got["budget"]["calls_remaining"],0)
+
+    def test_out_of_scope_repair_cannot_move_branch(self):
+        with self.assertRaisesRegex(PipelineError,"outside"):
+            run_pipeline(**(self.opts|{"repair_once":True,"max_seconds":40}),agent=self.repair_agent("repair_scope"))
+        receipt=json.loads((self.state/"runs"/"test.json").read_text())
+        self.assertEqual(git(self.repo,"rev-parse","asf/test"),receipt["repair"]["rejected_head"])
+        self.assertIsNone(receipt["repair"]["replacement_head"])
+        self.assertEqual(receipt["stage"],"blocked")
+        self.assertEqual(len(self.calls),3)
+
     def test_scope_and_opt_in(self):
         with self.assertRaises(PipelineError):
             run_pipeline(**(self.opts|{'confirmed':False}),agent=self.simulate)
