@@ -1,0 +1,209 @@
+{
+  "schema_version": 1,
+  "evidence_kind": "fixture",
+  "runs": [
+    {
+      "pair_id": "fixture-1",
+      "cohort": "manual",
+      "task_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "base_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "model": "illustrative-model",
+      "evaluator_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "accepted": true,
+      "checks_expected": 9,
+      "checks_executed": 9,
+      "checks_passed": 9,
+      "human_active_seconds": 120,
+      "wall_seconds": 240,
+      "attempts": [
+        {
+          "phase": "build",
+          "outcome": "completed",
+          "cost_usd": "0.70"
+        },
+        {
+          "phase": "review",
+          "outcome": "completed",
+          "cost_usd": "0.30"
+        }
+      ]
+    },
+    {
+      "pair_id": "fixture-1",
+      "cohort": "factory",
+      "task_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "base_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "model": "illustrative-model",
+      "evaluator_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "accepted": true,
+      "checks_expected": 9,
+      "checks_executed": 9,
+      "checks_passed": 9,
+      "human_active_seconds": 55,
+      "wall_seconds": 210,
+      "attempts": [
+        {
+          "phase": "build",
+          "outcome": "completed",
+          "cost_usd": "0.50"
+        },
+        {
+          "phase": "review",
+          "outcome": "completed",
+          "cost_usd": "0.25"
+        }
+      ]
+    },
+    {
+      "pair_id": "fixture-2",
+      "cohort": "manual",
+      "task_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "base_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "model": "illustrative-model",
+      "evaluator_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "accepted": true,
+      "checks_expected": 9,
+      "checks_executed": 9,
+      "checks_passed": 9,
+      "human_active_seconds": 120,
+      "wall_seconds": 240,
+      "attempts": [
+        {
+          "phase": "build",
+          "outcome": "completed",
+          "cost_usd": "0.70"
+        },
+        {
+          "phase": "review",
+          "outcome": "completed",
+          "cost_usd": "0.30"
+        }
+      ]
+    },
+    {
+      "pair_id": "fixture-2",
+      "cohort": "factory",
+      "task_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "base_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "model": "illustrative-model",
+      "evaluator_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "accepted": true,
+      "checks_expected": 9,
+      "checks_executed": 9,
+      "checks_passed": 9,
+      "human_active_seconds": 55,
+      "wall_seconds": 210,
+      "attempts": [
+        {
+          "phase": "build",
+          "outcome": "completed",
+          "cost_usd": "0.50"
+        },
+        {
+          "phase": "review",
+          "outcome": "completed",
+          "cost_usd": "0.25"
+        }
+      ]
+    },
+    {
+      "pair_id": "fixture-3",
+      "cohort": "manual",
+      "task_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+      "base_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "model": "illustrative-model",
+      "evaluator_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "accepted": true,
+      "checks_expected": 9,
+      "checks_executed": 9,
+      "checks_passed": 9,
+      "human_active_seconds": 120,
+      "wall_seconds": 240,
+      "attempts": [
+        {
+          "phase": "build",
+          "outcome": "completed",
+          "cost_usd": "0.70"
+        },
+        {
+          "phase": "review",
+          "outcome": "completed",
+          "cost_usd": "0.30"
+        }
+      ]
+    },
+    {
+      "pair_id": "fixture-3",
+      "cohort": "factory",
+      "task_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+      "base_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "model": "illustrative-model",
+      "evaluator_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "accepted": true,
+      "checks_expected": 9,
+      "checks_executed": 9,
+      "checks_passed": 9,
+      "human_active_seconds": 55,
+      "wall_seconds": 210,
+      "attempts": [
+        {
+          "phase": "build",
+          "outcome": "completed",
+          "cost_usd": "0.50"
+        },
+        {
+          "phase": "review",
+          "outcome": "completed",
+          "cost_usd": "0.25"
+        }
+      ]
+    },
+    {
+      "pair_id": "fixture-4",
+      "cohort": "manual",
+      "task_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+      "base_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "model": "illustrative-model",
+      "evaluator_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "accepted": true,
+      "checks_expected": 9,
+      "checks_executed": 9,
+      "checks_passed": 9,
+      "human_active_seconds": 120,
+      "wall_seconds": 240,
+      "attempts": [
+        {
+          "phase": "build",
+          "outcome": "completed",
+          "cost_usd": "0.70"
+        },
+        {
+          "phase": "review",
+          "outcome": "completed",
+          "cost_usd": "0.30"
+        }
+      ]
+    },
+    {
+      "pair_id": "fixture-4",
+      "cohort": "factory",
+      "task_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+      "base_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "model": "illustrative-model",
+      "evaluator_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "accepted": false,
+      "checks_expected": 9,
+      "checks_executed": 0,
+      "checks_passed": 0,
+      "human_active_seconds": 55,
+      "wall_seconds": 210,
+      "attempts": [
+        {
+          "phase": "build",
+          "outcome": "failed",
+          "cost_usd": "1.50"
+        }
+      ]
+    }
+  ]
+}

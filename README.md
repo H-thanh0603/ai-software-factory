@@ -36,3 +36,7 @@ Demo tạo repo tạm: chặn sửa file bảo vệ, từ chối tự review và
 ## Ranh giới
 
 Không chạy factory trên code không tin cậy hoặc trong môi trường có bí mật. Worktree tách file, **không** phải sandbox của hệ điều hành. Operator phải giữ DB, policy, fixtures và evaluator bên ngoài repo do builder sửa; không cho builder quyền ghi vào đó. Danh tính CLI là nhãn tin cậy nội bộ, không phải đăng nhập hay RBAC. Đọc [kiến trúc](docs/ARCHITECTURE.md) trước khi đem vào repo thật. Không bật webhook chạy agent, không chạy provider nếu chưa opt in, không tự deploy.
+
+## Nghiệm thu định lượng
+
+Xem [Quality Lab](docs/QUALITY.md) để đo tốc độ cục bộ, thử độ đúng và memory, đối soát chi phí theo task đạt. CI offline không thay thế lượt Codex thật và đối chứng live.
