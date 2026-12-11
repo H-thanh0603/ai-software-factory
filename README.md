@@ -21,7 +21,7 @@ Demo tạo repo tạm: chặn sửa file bảo vệ, từ chối tự review và
 - Intake Issue do operator chỉ định. Có so khớp tài khoản/repo và lưu snapshot; issue không có quyền chạy lệnh.
 - Một lệnh có opt-in chạy **Codex builder → Codex reviewer phiên riêng → test độc lập**. Kiểm theo SHA và giới hạn file, số lượt, thời gian; chưa cưỡng chế giới hạn USD.
 - Khi đủ bằng chứng, một lệnh riêng đẩy đúng nhánh rồi mở **Draft PR**; không merge. Workflow CI trên GitHub chỉ đọc. Staging checker xác nhận đúng deployment/fixture và health, không tự deploy.
-- Chạy offline không cần tài khoản. Với Codex/GitHub thật, đăng nhập bằng công cụ chính thức trên máy của anh; xem [playbook v0.3](docs/V03_PLAYBOOK.md) và [nghiên cứu mới](docs/V03_RESEARCH.md). OpenCode và AGY vẫn là bản nháp lệnh, chưa bật live trong runner.
+- Chạy offline không cần tài khoản. Với Codex/GitHub thật, đăng nhập bằng công cụ chính thức trên máy của anh; xem [playbook v0.3](docs/V03_PLAYBOOK.md) và [nghiên cứu mới](docs/V03_RESEARCH.md) và [kiểm tra gói phát hành](docs/RELEASE_CHECK.md). OpenCode và AGY vẫn là bản nháp lệnh, chưa bật live trong runner.
 
 ## Bản này có gì?
 

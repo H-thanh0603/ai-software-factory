@@ -12,6 +12,10 @@ jobs:
     name: factory-v03-required-verification
     runs-on: ubuntu-latest
     timeout-minutes: 7
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      package-sha: ${{ steps.package.outputs.package-sha }}
+      source-sha: ${{ steps.package.outputs.source-sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -72,3 +76,81 @@ jobs:
           with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf-8") as summary:
               summary.write("\n".join(lines) + "\n")
           PY
+      - name: Package the already tested commit once
+        id: package
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_sha="$(git rev-parse HEAD)"
+          test "$source_sha" = "$GITHUB_SHA"
+          git archive --format=tar.gz --prefix=factory/ "$source_sha" > "$RUNNER_TEMP/factory.tar.gz"
+          package_sha="$(sha256sum "$RUNNER_TEMP/factory.tar.gz" | cut -d ' ' -f 1)"
+          printf 'source-sha=%s\npackage-sha=%s\n' "$source_sha" "$package_sha" >> "$GITHUB_OUTPUT"
+      - name: Upload the tested package
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: factory-release-package-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/factory.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  staging-package-smoke:
+    name: factory-v03-staging-package-smoke
+    needs: required-verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Download the exact package ID from this run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.required-verification.outputs.artifact-id }}
+          path: ${{ runner.temp }}/candidate-package
+      - name: Verify archive and stage it without a Git checkout
+        shell: bash
+        env:
+          EXPECTED_SOURCE_SHA: ${{ needs.required-verification.outputs.source-sha }}
+          EXPECTED_PACKAGE_SHA: ${{ needs.required-verification.outputs.package-sha }}
+          EXPECTED_ARTIFACT_ID: ${{ needs.required-verification.outputs.artifact-id }}
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_ARTIFACT_ID" =~ ^[0-9]+$ ]]
+          [[ "$EXPECTED_PACKAGE_SHA" =~ ^[a-f0-9]{64}$ ]]
+          [[ "$EXPECTED_SOURCE_SHA" =~ ^[a-f0-9]{40}$ ]]
+          test "$EXPECTED_SOURCE_SHA" = "$GITHUB_SHA"
+          package="$RUNNER_TEMP/candidate-package/factory.tar.gz"
+          test "$(sha256sum "$package" | cut -d ' ' -f 1)" = "$EXPECTED_PACKAGE_SHA"
+          test "$(wc -c < "$package")" -le 2097152
+          gunzip -c "$package" > "$RUNNER_TEMP/candidate-package/factory.tar"
+          test "$(git get-tar-commit-id < "$RUNNER_TEMP/candidate-package/factory.tar")" = "$EXPECTED_SOURCE_SHA"
+          python -B - "$package" "$RUNNER_TEMP/installed" <<'PY'
+          import sys
+          import tarfile
+          from pathlib import Path
+
+          package, destination = sys.argv[1:]
+          Path(destination).mkdir()
+          with tarfile.open(package, "r:gz") as archive:
+              archive.extractall(destination, filter="data")
+          PY
+          cd "$RUNNER_TEMP/installed/factory"
+          python -B preflight.py
+          python -B demo.py > "$RUNNER_TEMP/staging-demo.json"
+          python -B - "$RUNNER_TEMP/staging-demo.json" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          result = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          valid = (result["bad_candidate"]["passed"] is False and result["good_candidate"]["passed"] is True
+                   and result["stale_review"] == "blocked" and result["approval"]["merged"] is False
+                   and result["provider_calls"] == 0)
+          if not valid:
+              raise SystemExit("Packaged factory did not demonstrate the mandatory outcomes.")
+          PY
+          printf '%s\n' "STAGING_PACKAGE_OK artifact=$EXPECTED_ARTIFACT_ID source=$EXPECTED_SOURCE_SHA sha256=$EXPECTED_PACKAGE_SHA"
+          printf '\n### Staging package smoke\n- Artifact ID: `%s`\n- Tested Git SHA: `%s`\n- Archive SHA-256: `%s`\n- Fresh runner: offline CLI acceptance passed. No live agent or web deployment.\n' \
+            "$EXPECTED_ARTIFACT_ID" "$EXPECTED_SOURCE_SHA" "$EXPECTED_PACKAGE_SHA" >> "$GITHUB_STEP_SUMMARY"
