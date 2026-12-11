@@ -28,6 +28,31 @@ jobs:
           python3 -B memory_probe.py > "$p/memory.json"
           python3 -B quality_gate.py --lab "$p/verifier.json" --memory "$p/memory.json" --source "$GITHUB_SHA" > "$p/readiness.json"
           cat "$p/readiness.json"
+      - name: Rehearse exact artifact rollback on the synthetic RAM app
+        shell: bash
+        run: |
+          set -euo pipefail
+          p="$RUNNER_TEMP/factory-quality"
+          python3 -B ram_release_lab.py > "$p/ram-release.json"
+          python3 -B - "$p/ram-release.json" <<'PYTHON'
+          import json, os, sys
+          from pathlib import Path
+
+          r = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          expected_blocked = {"incorrect_candidate", "stale_approval", "different_deployment",
+                              "tampered_package", "valid_digest_wrong_commit"}
+          ok = (r["source_revision"] == os.environ["GITHUB_SHA"] and
+                r["evidence_kind"] == "offline_ram_fixture_release_rollback" and
+                r["ok"] is True and r["live_deployment"] is False and r["provider_calls"] == 0 and
+                set(r["blocked"]) == expected_blocked and all(v == "blocked" for v in r["blocked"].values()) and
+                r["candidate"]["active_after"]["passed"] is True and
+                r["incident"]["runtime_state"] == "catalog_profile_unavailable" and
+                r["rollback"]["restored_identity"] == r["previous"]["identity"] and
+                r["rollback"]["probe"]["passed"] is True and r["rollback"]["probe"]["cases"] == 11)
+          if not ok:
+              raise SystemExit("Missing exact synthetic release/rollback evidence")
+          print("RAM_RELEASE_LAB_OK source=" + r["source_revision"] + " restored_healthy_cases=11 blocked=5")
+          PYTHON
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: factory-quality-${{ github.run_attempt }}
