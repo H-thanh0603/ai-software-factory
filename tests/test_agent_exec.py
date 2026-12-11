@@ -110,6 +110,26 @@ print('{"type":"turn.completed"}')
         self.assertNotEqual(missing["receipt_path"], unsupported["receipt_path"])
         self.assertFalse(unsupported["approved"])
 
+    def test_usage_copies_only_safe_provider_token_counts(self):
+        def emit(usage, count=1, exit_code=0):
+            evt = {"type": "turn.completed", "usage": usage}
+            self.stub("import sys\n"
+                      + "".join("print(" + repr(json.dumps(evt)) + ")\n" for _ in range(count))
+                      + f"sys.exit({exit_code})\n")
+            return self.run_exec()
+
+        valid = {"input_tokens": 42, "cached_input_tokens": 4, "output_tokens": 8,
+                 "reasoning_output_tokens": 2}
+        receipt = emit(valid | {"internal": "private-marker"})
+        self.assertEqual(receipt["usage_tokens"], valid)
+        self.assertNotIn("private-marker", json.dumps(receipt))
+        for invalid in (None, valid | {"cached_input_tokens": 43},
+                        valid | {"output_tokens": True}, valid | {"input_tokens": 1 << 63},
+                        valid | {"reasoning_output_tokens": -1}):
+            self.assertIsNone(emit(invalid)["usage_tokens"])
+        self.assertIsNone(emit(valid, count=2)["usage_tokens"])
+        self.assertIsNone(emit(valid, exit_code=1)["usage_tokens"])
+
     def test_read_only_provider_startup_has_a_fixed_diagnostic(self):
         self.stub('import sys\nprint("Error: failed to initialize in-process app-server client: '
                   'Read-only file system (os error 30): private-path", file=sys.stderr)\nsys.exit(1)\n')

@@ -12,7 +12,7 @@ import subprocess
 import sys
 import tempfile
 
-from agent_exec import PUBLIC_DIAGNOSTICS
+from agent_exec import PUBLIC_DIAGNOSTICS, public_usage
 from budget import BudgetError
 from factory import Factory, FactoryError, SHA, git
 from pipeline import run_pipeline
@@ -128,6 +128,7 @@ def _public_result(mode):
         "reason": None, "candidate_head": None, "provider_status": {}, "provider_diagnostic": {},
         "cases_expected": len(CASES), "cases_executed": None, "cases_all_passed": None,
         "provider_calls_reserved": None, "provider_calls_max": MAX_CALLS,
+        "provider_usage_tokens": {}, "provider_elapsed_ms": {},
         "provider_timeout_per_call_s": TIMEOUT, "provider_cost_usd": None,
         "provider_cost_cap_enforced": False,
         "pushed": False, "merged": False, "deployed": False,
@@ -145,6 +146,10 @@ def _read_result(report, result, factory):
         status = receipt.get("status")
         if status in _STATUSES:
             report["provider_status"][role] = status
+        if status in _STATUSES:
+            report["provider_usage_tokens"][role] = public_usage(receipt.get("usage_tokens"))
+            elapsed = receipt.get("elapsed_ms")
+            report["provider_elapsed_ms"][role] = elapsed if type(elapsed) is int and elapsed >= 0 else None
         code = receipt.get("diagnostic")
         if isinstance(code, str) and code in PUBLIC_DIAGNOSTICS:
             report["provider_diagnostic"][role] = code
