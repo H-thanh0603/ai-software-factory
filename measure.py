@@ -193,6 +193,11 @@ def compare(receipts, *, require_live=False):
             raise MeasureError("Missing manual or factory receipt for a pair")
         if any(pair["manual"][field] != pair["factory"][field] for field in fixed):
             raise MeasureError("Each pair must use identical task, starting commit, model, evaluator and expected case count")
+    paired_acceptance = {key: [] for key in ("both", "factory_only", "manual_only", "neither")}
+    for name, pair in sorted(groups.items()):
+        manual, factory = (pair[c]["accepted"] for c in ("manual", "factory"))
+        key = "both" if manual and factory else "manual_only" if manual else "factory_only" if factory else "neither"
+        paired_acceptance[key].append(name)
     # Bound the context independently of the embedding application's Decimal settings.
     with localcontext(_ARITHMETIC):
         cohorts = {name: _totals([pair[name] for pair in groups.values()]) for name in _COHORTS}
@@ -214,7 +219,7 @@ def compare(receipts, *, require_live=False):
         "factory_source_revision": receipts.get("factory_source_revision"),
         "matched_pairs": len(groups),
         "distinct_tasks": len({pool["manual"]["task_sha256"] for pool in groups.values()}),
-        "cohorts": cohorts, "factory_minus_manual": delta,
+        "cohorts": cohorts, "factory_minus_manual": delta, "paired_acceptance": paired_acceptance,
     }
 
 
