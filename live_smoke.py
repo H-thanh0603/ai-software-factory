@@ -1,4 +1,5 @@
 """One-command supervised Codex pilot on a disposable shipping-fee checkout."""
+from evidence_revision import source_revision
 import argparse
 from contextlib import contextmanager
 import hashlib
@@ -122,7 +123,7 @@ def _fixture_environment():
 
 def _public_result(mode):
     return {
-        "schema_version": 1, "smoke": TASK, "mode": mode, "stage": "not_started",
+        "schema_version": 1, "source_revision": source_revision(), "smoke": TASK, "mode": mode, "stage": "not_started",
         "reason": None, "candidate_head": None, "provider_status": {},
         "cases_expected": len(CASES), "cases_executed": None, "cases_all_passed": None,
         "provider_calls_reserved": None, "provider_calls_max": MAX_CALLS,
