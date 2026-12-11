@@ -53,3 +53,20 @@ Xem [Quality Lab](docs/QUALITY.md) để đo tốc độ cục bộ, thử độ
   đúng bản trước qua 11 ca RAM mẫu. Không phải rollout tới website hoặc production.
 - **Nghiệm thu thật:** [quy trình đối chứng 5 task](docs/PAIRED_PILOT.md).
   Chỉ tính số đo live sau khi builder/reviewer/9 ca qua trên host được phép.
+
+### Chạy kế hoạch mẫu
+
+Run from the Factory checkout on Linux/POSIX with Python 3.10+:
+
+```sh
+python3 -B workflow_plan.py --request examples/workflow-request.json \
+  --catalog examples/reuse-catalog.json \
+  --catalog-sha256 24d176183cf673841b6b484c9aa119e37edda39e9095fab96ec6fccd3778ebdf \
+  --resource-root .
+```
+
+This produces 8 planned nodes, including a combined exact-revision check and
+human decision. Source paths/spec digests in the request are fixture metadata,
+not proof the candidates exist. The catalog hash above is a sample pin; with
+a different catalog, inspect and approve its contents before pinning it. Reuse
+remains a recommendation, not an instruction to fetch, install or execute.
